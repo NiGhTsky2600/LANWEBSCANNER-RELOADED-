@@ -5,14 +5,11 @@ from rich.console import Console
 from rich.table import Table
 from rich.panel import Panel
 from ascii_ui import show_banner
+from reporting import reports_dir
 
 console = Console()
 
-def clear_screen():
-    os.system('cls' if os.name == 'nt' else 'clear')
-
 def show_menu():
-    clear_screen()
     show_banner()
 
     table = Table(title="Main Menu", title_style="bold cyan", show_header=False)
@@ -38,6 +35,22 @@ def show_menu():
     console.print(Panel.fit("Enter your choice (0–8): ", style="bold cyan"))
     return console.input("[bold yellow]> [/bold yellow]").strip()
 
+def run_tool(func, name):
+    try:
+        result = func()
+        if result is not None:
+            return result
+    except Exception as e:
+        console.print(f"[bold red]Error running {name}:[/bold red] {e}")
+
+def load_net_tools():
+    try:
+        from modules import net_tools
+        return net_tools
+    except Exception as e:
+        console.print(f"[bold red]Could not load network tools:[/bold red] {e}")
+        return None
+
 def try_import_and_run(module_name):
     try:
         mod = importlib.import_module(f"modules.{module_name}")
@@ -57,19 +70,26 @@ def main():
         elif choice == "2":
             try_import_and_run("wifi_fake_detector")
         elif choice == "3":
-            try_import_and_run("net_tools")
+            nt = load_net_tools()
+            if nt is not None:
+                run_tool(nt.port_scan, "port scanner")
         elif choice == "4":
             try_import_and_run("crt_lookup")
         elif choice == "5":
-            try_import_and_run("net_tools")
+            nt = load_net_tools()
+            if nt is not None:
+                run_tool(nt.get_public_ip, "public IP info")
         elif choice == "6":
-            try_import_and_run("net_tools")
+            nt = load_net_tools()
+            if nt is not None:
+                run_tool(nt.speed_test, "speed test")
         elif choice == "7":
-            try_import_and_run("net_tools")
+            nt = load_net_tools()
+            if nt is not None:
+                run_tool(nt.ping_monitor, "ping monitor")
         elif choice == "8":
             console.print("[green]Opening saved scan reports folder...[/green]")
-            reports_path = os.path.expanduser("~/lanwebscanner/scan_reports")
-            os.makedirs(reports_path, exist_ok=True)
+            reports_path = reports_dir()
             os.startfile(reports_path) if os.name == 'nt' else os.system(f"xdg-open {reports_path}")
         elif choice == "0":
             console.print("\n[bold cyan]Exiting LanWebScanner Reloaded...[/bold cyan]")
